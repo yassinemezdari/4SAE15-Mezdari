@@ -1,0 +1,54 @@
+services:
+
+  mysql:
+    image: mysql:8.0
+    container_name: gestion-mysql
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: gestion_db
+    ports:
+      - "3307:3306"
+    volumes:
+      - mysql-data:/var/lib/mysql          # volume persistant
+    networks:
+      - gestion-net
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    image: ${DOCKERHUB_USER}/${IMAGE_PREFIX}-backend:latest
+    container_name: gestion-backend
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/gestion_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: root
+    ports:
+      - "8089:8080"
+    depends_on:
+      mysql:
+        condition: service_healthy         # démarre après la base de données
+    restart: on-failure
+    networks:
+      - gestion-net
+
+  frontend:
+    build: ./frontend
+    image: ${DOCKERHUB_USER}/${IMAGE_PREFIX}-frontend:latest
+    container_name: gestion-frontend
+    ports:
+      - "4200:80"
+    depends_on:
+      - backend                            # démarre après le backend
+    networks:
+      - gestion-net
+
+volumes:
+  mysql-data:
+
+networks:
+  gestion-net:
+    driver: bridge
