@@ -1,17 +1,18 @@
+# Lancement manuel de toute la stack (atelier 3), avec les mêmes noms que le pipeline.
+# Avant : cd backend && mvn package -DskipTests   (le Dockerfile du backend copie le .jar)
+# Ne pas lancer en même temps que le déploiement Jenkins (mêmes noms de conteneurs et mêmes ports).
 services:
 
   mysql:
     image: mysql:8.0
-    container_name: gestion-mysql
+    container_name: mysql
     environment:
       MYSQL_ROOT_PASSWORD: root
       MYSQL_DATABASE: gestion_db
-    ports:
-      - "3307:3306"
     volumes:
       - mysql-data:/var/lib/mysql          # volume persistant
     networks:
-      - gestion-net
+      - devops-net
     healthcheck:
       test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
       interval: 10s
@@ -20,8 +21,8 @@ services:
 
   backend:
     build: ./backend
-    image: ${DOCKERHUB_USER}/${IMAGE_PREFIX}-backend:latest
-    container_name: gestion-backend
+    image: localhost:5000/backend-app:latest
+    container_name: backend-app
     environment:
       SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/gestion_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
       SPRING_DATASOURCE_USERNAME: root
@@ -33,22 +34,24 @@ services:
         condition: service_healthy         # démarre après la base de données
     restart: on-failure
     networks:
-      - gestion-net
+      - devops-net
 
   frontend:
     build: ./frontend
-    image: ${DOCKERHUB_USER}/${IMAGE_PREFIX}-frontend:latest
-    container_name: gestion-frontend
+    image: localhost:5000/frontend-app:latest
+    container_name: frontend-app
     ports:
       - "4200:80"
     depends_on:
       - backend                            # démarre après le backend
     networks:
-      - gestion-net
+      - devops-net
 
 volumes:
   mysql-data:
+    name: mysql-backend-data
 
 networks:
-  gestion-net:
+  devops-net:
+    name: devops-net
     driver: bridge

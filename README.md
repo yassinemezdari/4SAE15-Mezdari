@@ -1,229 +1,51 @@
-# DevOps-AppGestionDesProjets
+# 4SAE15-Mezdari – Projet DevOps : Application de gestion des projets
 
-Ce dépôt contient un projet **Spring Boot** (backend) et **Angular** (frontend) utilisé dans le cadre du module **DevOps**.  
-Il sert de support pratique pour mettre en œuvre un pipeline Jenkins basé sur l'intégration continue (CI) et la livraison continue (CD).
+Application **Spring Boot (backend) + Angular (frontend) + MySQL**, avec une chaîne DevOps
+complète dans **un seul pipeline Jenkins** (`Jenkinsfile` à la racine).
 
-L'objectif principal est de permettre aux étudiants de :
-- Configurer un pipeline **SCM** (Source Code Management) avec Jenkins
-- Automatiser le **build** du projet (Maven + npm)
-- Exécuter des **tests unitaires** (si disponibles)
-- Générer un **livrable** déployable
-
----
-
-## 📁 Structure du projet
+## Structure
 
 ```
-DevOps-AppGestionDesProjets/
-├── backend/          # API REST Spring Boot (Java 17, Maven)
-│   ├── src/
-│   │   └── main/java/tn/esprit/backend/
-│   │       ├── entity/
-│   │       ��── repository/
-│   │       ├── service/
-│   │       └── controller/
-│   └── pom.xml
-├── frontend/         # Application Angular 22 (Node.js, npm)
-│   ├── src/
-│   │   └── app/
-│   │       ��── models/
-│   │       ├── services/
-│   │       ├── components/
-│   │       └── pages/
-│   └── package.json
+4SAE15-Mezdari/
+├── backend/            API Spring Boot (src/, pom.xml, Dockerfile)
+├── frontend/           Application Angular (Dockerfile + nginx.conf)
+├── docker-compose.yml  Lancement manuel de toute la stack
+├── Jenkinsfile         Pipeline CI/CD complet
 └── README.md
 ```
 
----
+## Pipeline Jenkins
 
-## 🧩 Modèle de données
+| # | Stage | Atelier | Commande principale |
+|---|---|---|---|
+| 1 | Checkout GIT | Intégration continue | `git` (GitHub, credentials `github-credentials`) |
+| 2 | Build Maven | Intégration continue | `mvn clean compile` |
+| 3 | Tests unitaires | Intégration continue | `mvn test` (+ rapport JUnit et couverture JaCoCo) |
+| 4 | Analyse SonarQube | Atelier 6 | `mvn sonar:sonar` |
+| 5 | Quality Gate | Atelier 6 | `waitForQualityGate` (arrête le pipeline si échec) |
+| 6 | Package | Intégration continue | `mvn package` + archivage du `.jar` |
+| 7 | Docker Build | Ateliers 3 et 4 | `docker build -t backend-app:latest backend` · `docker build -t frontend-app:latest frontend` |
+| 8 | Docker Push – registre privé | Atelier 4 | `docker login localhost:5000` · `docker tag` · `docker push` |
+| 9 | Docker Push – Docker Hub | Atelier 3 | `docker push medyassinemez/mezdarimedyassine-4sae15-gestionprojets-*` |
+| 10 | Déploiement MySQL | Atelier 4 | `docker run -d --name mysql ... mysql:8.0` |
+| 11 | Déploiement backend-app | Atelier 4 | `docker rm -f backend-app` · `docker pull` · `docker run -d --name backend-app ...` |
+| 12 | Déploiement frontend | Atelier 3 | `docker run -d --name frontend-app -p 4200:80 ...` |
+| 13 | Vérification | Atelier 4 | `docker ps` · `docker logs backend-app` |
 
-Le projet simule une application de gestion de projets pour une organisation composée d'entreprises, d'équipes et de projets.
+Le pipeline est déclenché automatiquement à chaque `git push` (webhook GitHub → ngrok → Jenkins).
 
-| Entité | Description |
+## Prérequis dans Jenkins
+
+- Outils : `JAVA_HOME` (JDK) et `M2_HOME` (Maven)
+- Credentials : `github-credentials`, `sonar-token`, `registry-credentials`, `dockerhub-credentials`
+- Serveur SonarQube nommé `SonarQube` (http://192.168.33.10:9000) + webhook SonarQube → `http://192.168.33.10:8080/sonarqube-webhook/`
+- Registre Docker privé `registry:2` sur `localhost:5000`
+
+## Accès
+
+| Service | URL |
 |---|---|
-| `Entreprise` | Possède un nom et une adresse, regroupe plusieurs équipes |
-| `Equipe` | Appartient à une entreprise, a un nom et une spécialité, travaille sur plusieurs projets |
-| `Projet` | Sujet de travail partagé entre plusieurs équipes |
-| `ProjetDetaille` | Détails techniques d'un projet : technologie, coût provisoire, date de début |
-
----
-
-## ⚙️ Prérequis
-
-Avant de lancer le projet, vérifier que les outils suivants sont installés :
-
-| Outil | Version minimale | Vérification |
-|---|---|---|
-| Java JDK | 17 | `java -version` |
-| Maven | 3.8+ | `mvn -version` |
-| Node.js | 18+ | `node -v` |
-| npm | 9+ | `npm -v` |
-| Angular CLI | 22+ | `ng version` |
-| MySQL | 8.0+ | `mysql --version` |
-
----
-
-## 🗄️ Configuration de la base de données
-
-Le backend se connecte à une base de données **MySQL**.  
-Les paramètres de connexion se trouvent dans `backend/src/main/resources/application.properties` :
-
-```properties
-spring.datasource.url=jdbc:mysql://localhost:3306/test_db?createDatabaseIfNotExist=true
-spring.datasource.username=root
-spring.datasource.password=root
-spring.jpa.hibernate.ddl-auto=update
-```
-
-> La base de données `test_db` est créée automatiquement au premier démarrage.  
-> Modifier `username` et `password` selon votre configuration MySQL locale.
-
----
-
-## 🚀 Lancer le projet
-
-### 1. Backend — Spring Boot
-
-```bash
-cd backend
-
-# Compiler et lancer
-mvn spring-boot:run
-```
-
-Le backend démarre sur **http://localhost:8080**
-
-Pour vérifier : ouvrir `http://localhost:8080/entreprise/all` → doit retourner `[]`
-
-### 2. Frontend — Angular
-
-> Ouvrir un **second terminal** sans fermer celui du backend.
-
-```bash
-cd frontend
-
-# Installer les dépendances (première fois uniquement)
-npm install
-
-# Lancer le serveur de développement
-ng serve -o
-```
-
-L'application s'ouvre automatiquement sur **http://localhost:4200**
-
----
-
-## 🔌 Endpoints REST disponibles
-
-### Entreprise — `/entreprise`
-| Méthode | URL | Description |
-|---|---|---|
-| GET | `/entreprise/all` | Lister toutes les entreprises |
-| GET | `/entreprise/get/{id}` | Obtenir une entreprise par ID |
-| POST | `/entreprise/add` | Ajouter une entreprise |
-| PUT | `/entreprise/update` | Modifier une entreprise |
-| DELETE | `/entreprise/delete/{id}` | Supprimer une entreprise |
-
-### Equipe — `/equipe`
-| Méthode | URL | Description |
-|---|---|---|
-| GET | `/equipe/all` | Lister toutes les équipes |
-| GET | `/equipe/get/{id}` | Obtenir une équipe par ID |
-| POST | `/equipe/add` | Ajouter une équipe |
-| PUT | `/equipe/update` | Modifier une équipe |
-| DELETE | `/equipe/delete/{id}` | Supprimer une équipe |
-| PUT | `/equipe/assign-entreprise/{equipeId}/{entrepriseId}` | Affecter une équipe à une entreprise |
-| PUT | `/equipe/assign-projet/{equipeId}/{projetId}` | Affecter une équipe à un projet |
-
-### Projet — `/projet`
-| Méthode | URL | Description |
-|---|---|---|
-| GET | `/projet/all` | Lister tous les projets |
-| GET | `/projet/get/{id}` | Obtenir un projet par ID |
-| POST | `/projet/add` | Ajouter un projet |
-| PUT | `/projet/update` | Modifier un projet |
-| DELETE | `/projet/delete/{id}` | Supprimer un projet |
-
-### Projet Détaillé — `/projet-detaille`
-| Méthode | URL | Description |
-|---|---|---|
-| GET | `/projet-detaille/all` | Lister tous les projets détaillés |
-| GET | `/projet-detaille/get/{id}` | Obtenir un projet d��taillé par ID |
-| POST | `/projet-detaille/add` | Ajouter un projet détaillé |
-| PUT | `/projet-detaille/update` | Modifier un projet détaillé |
-| DELETE | `/projet-detaille/delete/{id}` | Supprimer un projet détaillé |
-| PUT | `/projet-detaille/assign-projet/{pdId}/{projetId}` | Affecter à un projet |
-
----
-
-## 🔧 Intégration Jenkins (CI/CD)
-
-Ce projet est conçu pour être intégré dans un pipeline Jenkins. Un `Jenkinsfile` peut être ajouté à la racine du dépôt pour automatiser les étapes suivantes :
-
-```
-Checkout SCM → Build Backend (mvn) → Tests → Build Frontend (npm) → Archive Artifacts
-```
-
-Exemple de pipeline :
-
-```groovy
-pipeline {
-    agent any
-    stages {
-        stage('Checkout') {
-            steps { checkout scm }
-        }
-        stage('Build Backend') {
-            steps {
-                dir('backend') {
-                    sh 'mvn clean package -DskipTests'
-                }
-            }
-        }
-        stage('Test Backend') {
-            steps {
-                dir('backend') {
-                    sh 'mvn test'
-                }
-            }
-        }
-        stage('Build Frontend') {
-            steps {
-                dir('frontend') {
-                    sh 'npm install'
-                    sh 'npm run build'
-                }
-            }
-        }
-        stage('Archive') {
-            steps {
-                archiveArtifacts artifacts: 'backend/target/*.jar', fingerprint: true
-            }
-        }
-    }
-}
-```
-
----
-
-## 🛠️ Stack technique
-
-| Couche | Technologie |
-|---|---|
-| Backend | Spring Boot 4.1.0, Spring Data JPA, Spring Web MVC |
-| Base de données | MySQL 8.0 |
-| ORM | Hibernate |
-| Utilitaires | Lombok |
-| Frontend | Angular 22 (Standalone Components) |
-| HTTP Client | Angular HttpClient |
-| Build backend | Apache Maven |
-| Build frontend | npm / Angular CLI |
-| CI/CD | Jenkins |
-| Conteneurisation | Docker *(à venir)* |
-
----
-
-## 👤 Auteur
-
-**ESPRIT — UP ASI**  
+| Application (Angular) | http://192.168.33.10:4200 |
+| API (Spring Boot) | http://192.168.33.10:8089/entreprise/all |
+| Jenkins | http://192.168.33.10:8080 |
+| SonarQube | http://192.168.33.10:9000 |

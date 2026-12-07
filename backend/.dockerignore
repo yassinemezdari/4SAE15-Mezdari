@@ -1,5 +1,2 @@
-target
-backend
-.mvn
-mvnw
-mvnw.cmd
+*
+!target/*.jar
