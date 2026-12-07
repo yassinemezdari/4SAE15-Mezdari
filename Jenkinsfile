@@ -10,7 +10,9 @@ pipeline {
         booleanParam(name: 'PUSH_DOCKERHUB', defaultValue: true,
                      description: 'Publier aussi les images sur Docker Hub (étape lente)')
     }
-
+    triggers {
+        githubPush()     // déclenchement automatique à chaque git push (webhook GitHub)
+    }
     environment {
         // Registre Docker privé (atelier 4)
         REGISTRY         = 'localhost:5000'
