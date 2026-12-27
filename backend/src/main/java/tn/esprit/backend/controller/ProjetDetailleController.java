@@ -3,6 +3,7 @@ package tn.esprit.backend.controller;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import tn.esprit.backend.dto.ProjetDetailleDto;
 import tn.esprit.backend.entity.ProjetDetaille;
 import tn.esprit.backend.service.IProjetDetailleService;
 
@@ -17,13 +18,13 @@ public class ProjetDetailleController {
     IProjetDetailleService projetDetailleService;
 
     @PostMapping("/add")
-    public ProjetDetaille addProjetDetaille(@Valid @RequestBody ProjetDetaille projetDetaille) {
-        return projetDetailleService.addProjetDetaille(projetDetaille);
+    public ProjetDetaille addProjetDetaille(@Valid @RequestBody ProjetDetailleDto projetDetaille) {
+        return projetDetailleService.addProjetDetaille(projetDetaille.versEntite());
     }
 
     @PutMapping("/update")
-    public ProjetDetaille updateProjetDetaille(@Valid @RequestBody ProjetDetaille projetDetaille) {
-        return projetDetailleService.updateProjetDetaille(projetDetaille);
+    public ProjetDetaille updateProjetDetaille(@Valid @RequestBody ProjetDetailleDto projetDetaille) {
+        return projetDetailleService.updateProjetDetaille(projetDetaille.versEntite());
     }
 
     @DeleteMapping("/delete/{id}")

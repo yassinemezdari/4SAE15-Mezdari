@@ -3,6 +3,7 @@ package tn.esprit.backend.controller;
 import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.web.bind.annotation.*;
+import tn.esprit.backend.dto.EntrepriseDto;
 import tn.esprit.backend.entity.Entreprise;
 import tn.esprit.backend.service.IEntrepriseService;
 
@@ -17,13 +18,13 @@ public class EntrepriseController {
     IEntrepriseService entrepriseService;
 
     @PostMapping("/add")
-    public Entreprise addEntreprise(@Valid @RequestBody Entreprise entreprise) {
-        return entrepriseService.addEntreprise(entreprise);
+    public Entreprise addEntreprise(@Valid @RequestBody EntrepriseDto entreprise) {
+        return entrepriseService.addEntreprise(entreprise.versEntite());
     }
 
     @PutMapping("/update")
-    public Entreprise updateEntreprise(@Valid @RequestBody Entreprise entreprise) {
-        return entrepriseService.updateEntreprise(entreprise);
+    public Entreprise updateEntreprise(@Valid @RequestBody EntrepriseDto entreprise) {
+        return entrepriseService.updateEntreprise(entreprise.versEntite());
     }
 
     @DeleteMapping("/delete/{id}")

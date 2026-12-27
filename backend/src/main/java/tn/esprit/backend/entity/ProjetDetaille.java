@@ -1,6 +1,5 @@
 package tn.esprit.backend.entity;
 
-import jakarta.validation.constraints.NotBlank;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -15,7 +14,6 @@ public class ProjetDetaille {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @NotBlank(message = "La description est obligatoire")
     private String description;
 
     private String technologie;
