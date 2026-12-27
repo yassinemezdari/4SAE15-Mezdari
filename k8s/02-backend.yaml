@@ -1,0 +1,56 @@
+# API Spring Boot
+apiVersion: v1
+kind: Service
+metadata:
+  name: backend           # nom imposé par frontend/nginx.conf (proxy_pass http://backend:8080)
+spec:
+  selector: {app: backend}
+  ports:
+    - port: 8080
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: backend
+spec:
+  replicas: 1
+  selector:
+    matchLabels: {app: backend}
+  template:
+    metadata:
+      labels: {app: backend}
+    spec:
+      initContainers:
+        - name: attendre-mysql
+          image: mysql:8.0
+          command: ["sh", "-c", "until mysqladmin ping -h mysql -uroot -p$DB_PASSWORD --silent; do echo attente de mysql; sleep 3; done"]
+          env:
+            - name: DB_PASSWORD
+              valueFrom: {secretKeyRef: {name: mysql-secret, key: password}}
+      containers:
+        - name: backend
+          image: backend-app:k8s
+          imagePullPolicy: Never       # image chargée avec "minikube image load"
+          env:
+            - name: SPRING_DATASOURCE_URL
+              value: jdbc:mysql://mysql:3306/gestion_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true
+            - name: SPRING_DATASOURCE_USERNAME
+              value: root
+            - name: SPRING_DATASOURCE_PASSWORD
+              valueFrom: {secretKeyRef: {name: mysql-secret, key: password}}
+          ports:
+            - containerPort: 8080
+          startupProbe:
+            tcpSocket: {port: 8080}
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet: {path: /entreprise/all, port: 8080}   # vérifie aussi la base
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            tcpSocket: {port: 8080}
+            periodSeconds: 20
+          resources:
+            requests: {cpu: 100m, memory: 300Mi}
+            limits: {memory: 640Mi}

@@ -1,0 +1,66 @@
+# Base de données : Secret (mot de passe), PVC (données persistantes), Service, Deployment
+apiVersion: v1
+kind: Secret
+metadata:
+  name: mysql-secret
+type: Opaque
+stringData:
+  password: root          # mot de passe de TP, identique à docker-compose.yml
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-data
+spec:
+  accessModes: [ReadWriteOnce]
+  resources:
+    requests:
+      storage: 2Gi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql             # nom DNS utilisé dans l'URL JDBC du backend
+spec:
+  selector: {app: mysql}
+  ports:
+    - port: 3306
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+spec:
+  replicas: 1
+  strategy: {type: Recreate}   # jamais deux MySQL sur le même volume
+  selector:
+    matchLabels: {app: mysql}
+  template:
+    metadata:
+      labels: {app: mysql}
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom: {secretKeyRef: {name: mysql-secret, key: password}}
+            - name: MYSQL_DATABASE
+              value: gestion_db
+          ports:
+            - containerPort: 3306
+          readinessProbe:
+            exec:
+              # -h 127.0.0.1 : ignore le serveur temporaire d'initialisation (socket seulement)
+              command: ["sh", "-c", "mysqladmin ping -h 127.0.0.1 -uroot -p$MYSQL_ROOT_PASSWORD"]
+            periodSeconds: 5
+            timeoutSeconds: 5
+          resources:
+            requests: {cpu: 100m, memory: 400Mi}
+            limits: {memory: 800Mi}
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+      volumes:
+        - name: data
+          persistentVolumeClaim: {claimName: mysql-data}
