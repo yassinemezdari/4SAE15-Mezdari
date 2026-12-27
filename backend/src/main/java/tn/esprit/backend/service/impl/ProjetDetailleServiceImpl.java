@@ -1,5 +1,7 @@
 package tn.esprit.backend.service.impl;
 
+import java.util.Optional;
+import tn.esprit.backend.exception.RessourceIntrouvableException;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import tn.esprit.backend.entity.Projet;
@@ -19,12 +21,19 @@ public class ProjetDetailleServiceImpl implements IProjetDetailleService {
 
     @Override
     public ProjetDetaille addProjetDetaille(ProjetDetaille projetDetaille) {
+        projetDetaille.setProjet(chargerProjet(projetDetaille.getProjet()));
         return projetDetailleRepository.save(projetDetaille);
     }
 
     @Override
     public ProjetDetaille updateProjetDetaille(ProjetDetaille projetDetaille) {
-        return projetDetailleRepository.save(projetDetaille);
+        ProjetDetaille existant = trouverProjetDetaille(projetDetaille.getId());
+        existant.setDescription(projetDetaille.getDescription());
+        existant.setTechnologie(projetDetaille.getTechnologie());
+        existant.setCoutProvisoire(projetDetaille.getCoutProvisoire());
+        existant.setDateDebut(projetDetaille.getDateDebut());
+        existant.setProjet(chargerProjet(projetDetaille.getProjet()));
+        return projetDetailleRepository.save(existant);
     }
 
     @Override
@@ -34,7 +43,7 @@ public class ProjetDetailleServiceImpl implements IProjetDetailleService {
 
     @Override
     public ProjetDetaille getProjetDetailleById(Long id) {
-        return projetDetailleRepository.findById(id).orElse(null);
+        return trouverProjetDetaille(id);
     }
 
     @Override
@@ -49,9 +58,24 @@ public class ProjetDetailleServiceImpl implements IProjetDetailleService {
 
     @Override
     public ProjetDetaille assignProjetDetailleToProjet(Long projetDetailleId, Long projetId) {
-        ProjetDetaille projetDetaille = projetDetailleRepository.findById(projetDetailleId).orElse(null);
-        Projet projet = projetRepository.findById(projetId).orElse(null);
+        ProjetDetaille projetDetaille = trouverProjetDetaille(projetDetailleId);
+        Projet projet = trouverProjet(projetId);
         projetDetaille.setProjet(projet);
         return projetDetailleRepository.save(projetDetaille);
+    }
+
+    private Projet trouverProjet(Long id) {
+        return Optional.ofNullable(id).flatMap(projetRepository::findById)
+                .orElseThrow(() -> new RessourceIntrouvableException("Projet", id));
+    }
+
+    private ProjetDetaille trouverProjetDetaille(Long id) {
+        return Optional.ofNullable(id).flatMap(projetDetailleRepository::findById)
+                .orElseThrow(() -> new RessourceIntrouvableException("Projet détaillé", id));
+    }
+
+    /** Le client envoie seulement l'id : on recharge l'objet complet (404 s'il n'existe pas). */
+    private Projet chargerProjet(Projet projet) {
+        return projet == null ? null : trouverProjet(projet.getId());
     }
 }

@@ -1,5 +1,6 @@
 package tn.esprit.backend.controller;
 
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.backend.entity.Projet;
@@ -16,12 +17,12 @@ public class ProjetController {
     IProjetService projetService;
 
     @PostMapping("/add")
-    public Projet addProjet(@RequestBody Projet projet) {
+    public Projet addProjet(@Valid @RequestBody Projet projet) {
         return projetService.addProjet(projet);
     }
 
     @PutMapping("/update")
-    public Projet updateProjet(@RequestBody Projet projet) {
+    public Projet updateProjet(@Valid @RequestBody Projet projet) {
         return projetService.updateProjet(projet);
     }
 

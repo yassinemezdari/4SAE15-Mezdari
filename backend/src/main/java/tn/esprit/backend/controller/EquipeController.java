@@ -1,5 +1,6 @@
 package tn.esprit.backend.controller;
 
+import jakarta.validation.Valid;
 import lombok.AllArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 import tn.esprit.backend.entity.Equipe;
@@ -16,12 +17,12 @@ public class EquipeController {
     IEquipeService equipeService;
 
     @PostMapping("/add")
-    public Equipe addEquipe(@RequestBody Equipe equipe) {
+    public Equipe addEquipe(@Valid @RequestBody Equipe equipe) {
         return equipeService.addEquipe(equipe);
     }
 
     @PutMapping("/update")
-    public Equipe updateEquipe(@RequestBody Equipe equipe) {
+    public Equipe updateEquipe(@Valid @RequestBody Equipe equipe) {
         return equipeService.updateEquipe(equipe);
     }
 

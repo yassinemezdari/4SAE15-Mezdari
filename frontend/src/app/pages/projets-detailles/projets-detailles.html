@@ -32,7 +32,7 @@
           <select [value]="selectedProjetId() ?? ''" (change)="selectedProjetId.set($any($event.target).value ? +$any($event.target).value : null)">
             <option value="">-- Sélectionner un projet --</option>
             @for (p of projets(); track p.id) {
-              <option [value]="p.id">{{ p.sujet }}</option>
+              <option [value]="p.id" [selected]="p.id === selectedProjetId()">{{ p.sujet }}</option>
             }
           </select>
         </div>

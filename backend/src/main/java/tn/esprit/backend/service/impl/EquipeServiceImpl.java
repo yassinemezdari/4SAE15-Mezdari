@@ -1,5 +1,8 @@
 package tn.esprit.backend.service.impl;
 
+import java.util.Optional;
+import org.springframework.transaction.annotation.Transactional;
+import tn.esprit.backend.exception.RessourceIntrouvableException;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import tn.esprit.backend.entity.Entreprise;
@@ -22,12 +25,19 @@ public class EquipeServiceImpl implements IEquipeService {
 
     @Override
     public Equipe addEquipe(Equipe equipe) {
+        equipe.setEntreprise(chargerEntreprise(equipe.getEntreprise()));
         return equipeRepository.save(equipe);
     }
 
     @Override
+    @Transactional
     public Equipe updateEquipe(Equipe equipe) {
-        return equipeRepository.save(equipe);
+        // On modifie l'équipe existante : ses projets affectés sont conservés
+        Equipe existant = trouverEquipe(equipe.getId());
+        existant.setNom(equipe.getNom());
+        existant.setSpecialite(equipe.getSpecialite());
+        existant.setEntreprise(chargerEntreprise(equipe.getEntreprise()));
+        return equipeRepository.save(existant);
     }
 
     @Override
@@ -37,7 +47,7 @@ public class EquipeServiceImpl implements IEquipeService {
 
     @Override
     public Equipe getEquipeById(Long id) {
-        return equipeRepository.findById(id).orElse(null);
+        return trouverEquipe(id);
     }
 
     @Override
@@ -52,17 +62,38 @@ public class EquipeServiceImpl implements IEquipeService {
 
     @Override
     public Equipe assignEquipeToEntreprise(Long equipeId, Long entrepriseId) {
-        Equipe equipe = equipeRepository.findById(equipeId).orElse(null);
-        Entreprise entreprise = entrepriseRepository.findById(entrepriseId).orElse(null);
+        Equipe equipe = trouverEquipe(equipeId);
+        Entreprise entreprise = trouverEntreprise(entrepriseId);
         equipe.setEntreprise(entreprise);
         return equipeRepository.save(equipe);
     }
 
     @Override
+    @Transactional
     public Equipe assignEquipeToProjet(Long equipeId, Long projetId) {
-        Equipe equipe = equipeRepository.findById(equipeId).orElse(null);
-        Projet projet = projetRepository.findById(projetId).orElse(null);
+        Equipe equipe = trouverEquipe(equipeId);
+        Projet projet = trouverProjet(projetId);
         equipe.getProjets().add(projet);
         return equipeRepository.save(equipe);
+    }
+
+    private Entreprise trouverEntreprise(Long id) {
+        return Optional.ofNullable(id).flatMap(entrepriseRepository::findById)
+                .orElseThrow(() -> new RessourceIntrouvableException("Entreprise", id));
+    }
+
+    private Equipe trouverEquipe(Long id) {
+        return Optional.ofNullable(id).flatMap(equipeRepository::findById)
+                .orElseThrow(() -> new RessourceIntrouvableException("Équipe", id));
+    }
+
+    private Projet trouverProjet(Long id) {
+        return Optional.ofNullable(id).flatMap(projetRepository::findById)
+                .orElseThrow(() -> new RessourceIntrouvableException("Projet", id));
+    }
+
+    /** Le client envoie seulement l'id : on recharge l'objet complet (404 s'il n'existe pas). */
+    private Entreprise chargerEntreprise(Entreprise entreprise) {
+        return entreprise == null ? null : trouverEntreprise(entreprise.getId());
     }
 }

@@ -1,5 +1,6 @@
 package tn.esprit.backend.service.impl;
 
+import tn.esprit.backend.exception.RessourceIntrouvableException;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import tn.esprit.backend.entity.Entreprise;
@@ -21,6 +22,9 @@ public class EntrepriseServiceImpl implements IEntrepriseService {
 
     @Override
     public Entreprise updateEntreprise(Entreprise entreprise) {
+        if (entreprise.getId() == null || !entrepriseRepository.existsById(entreprise.getId())) {
+            throw new RessourceIntrouvableException("Entreprise", entreprise.getId());
+        }
         return entrepriseRepository.save(entreprise);
     }
 
@@ -31,7 +35,8 @@ public class EntrepriseServiceImpl implements IEntrepriseService {
 
     @Override
     public Entreprise getEntrepriseById(Long id) {
-        return entrepriseRepository.findById(id).orElse(null);
+        return entrepriseRepository.findById(id)
+                .orElseThrow(() -> new RessourceIntrouvableException("Entreprise", id));
     }
 
     @Override

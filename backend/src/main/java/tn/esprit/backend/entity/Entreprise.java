@@ -1,5 +1,6 @@
 package tn.esprit.backend.entity;
 
+import jakarta.validation.constraints.NotBlank;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
@@ -16,6 +17,7 @@ public class Entreprise {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Le nom de l'entreprise est obligatoire")
     private String nom;
 
     private String adresse;

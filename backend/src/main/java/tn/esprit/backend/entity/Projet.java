@@ -1,5 +1,6 @@
 package tn.esprit.backend.entity;
 
+import jakarta.validation.constraints.NotBlank;
 import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.*;
@@ -16,6 +17,7 @@ public class Projet {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "Le sujet du projet est obligatoire")
     private String sujet;
 
     @JsonIgnore

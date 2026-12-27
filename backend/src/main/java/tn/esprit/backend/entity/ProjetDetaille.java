@@ -1,6 +1,6 @@
 package tn.esprit.backend.entity;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
+import jakarta.validation.constraints.NotBlank;
 import jakarta.persistence.*;
 import lombok.*;
 
@@ -15,6 +15,7 @@ public class ProjetDetaille {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
+    @NotBlank(message = "La description est obligatoire")
     private String description;
 
     private String technologie;
@@ -23,7 +24,6 @@ public class ProjetDetaille {
 
     private LocalDate dateDebut;
 
-    @JsonIgnore
     @ManyToOne
     private Projet projet;
 }

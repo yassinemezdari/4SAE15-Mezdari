@@ -1,5 +1,6 @@
 package tn.esprit.backend.service.impl;
 
+import tn.esprit.backend.exception.RessourceIntrouvableException;
 import lombok.AllArgsConstructor;
 import org.springframework.stereotype.Service;
 import tn.esprit.backend.entity.Projet;
@@ -21,6 +22,9 @@ public class ProjetServiceImpl implements IProjetService {
 
     @Override
     public Projet updateProjet(Projet projet) {
+        if (projet.getId() == null || !projetRepository.existsById(projet.getId())) {
+            throw new RessourceIntrouvableException("Projet", projet.getId());
+        }
         return projetRepository.save(projet);
     }
 
@@ -31,7 +35,8 @@ public class ProjetServiceImpl implements IProjetService {
 
     @Override
     public Projet getProjetById(Long id) {
-        return projetRepository.findById(id).orElse(null);
+        return projetRepository.findById(id)
+                .orElseThrow(() -> new RessourceIntrouvableException("Projet", id));
     }
 
     @Override
